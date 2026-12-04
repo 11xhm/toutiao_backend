@@ -3,6 +3,8 @@ from datetime import datetime
 from sqlalchemy import DateTime, ForeignKey, Index, Integer, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from models.users import User
+
 
 class Base(DeclarativeBase):
     pass
@@ -18,8 +20,12 @@ class AIChat(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, comment="聊天记录ID")
+    # 必须用 ForeignKey(User.id) 这种「对象引用」写法，不能用 ForeignKey('user.id') 字符串。
+    # 原因：本项目每个 models 文件各自定义了独立的 Base(metadata)，字符串引用只会在
+    # 当前 metadata 里查找 'user' 表，找不到就抛 NoReferencedTableError；
+    # 而对象引用直接指向已定义的列对象，可以跨 metadata 解析。
     user_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey('user.id', ondelete='CASCADE'), nullable=False, comment="用户ID"
+        Integer, ForeignKey(User.id, ondelete='CASCADE'), nullable=False, comment="用户ID"
     )
     message: Mapped[str] = mapped_column(Text, nullable=False, comment="用户消息")
     response: Mapped[str] = mapped_column(Text, nullable=False, comment="AI 回复")
